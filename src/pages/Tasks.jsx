@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import axios from "axios";
-import {
+import api, {
   fetchTasks,
   addTask,
   editTask,
   removeTask,
 } from "../services/taskApi";
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "https://mern-task-backend-1-3ieq.onrender.com"
+).replace(/\/+$/, "");
+
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_TYPES = [
   "image/jpeg",
@@ -24,8 +26,6 @@ const getUserRole = () => {
     return null;
   }
 };
-
-const getToken = () => localStorage.getItem("token") || "";
 
 const getErrorMessage = (err, fallback) =>
   err?.forbiddenMessage || err?.response?.data?.message || fallback;
@@ -104,16 +104,11 @@ export default function Tasks() {
       formData.append("taskId", taskId);
     }
 
-    const token = getToken();
     setUploading(true);
     setUploadError("");
 
     try {
-      const res = await axios.post(`${API_BASE_URL}/api/tasks/upload`, formData, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
+      const res = await api.post("/api/tasks/upload", formData);
       return res.data?.fileUrl || "";
     } catch (err) {
       const msg = getErrorMessage(err, "File upload nahi ho paya");
@@ -222,9 +217,12 @@ export default function Tasks() {
   const renderAttachment = (attachmentUrl) => {
     if (!attachmentUrl) return null;
 
+    const cleanPath = attachmentUrl.startsWith("/")
+      ? attachmentUrl
+      : `/${attachmentUrl}`;
     const fullUrl = attachmentUrl.startsWith("http")
       ? attachmentUrl
-      : `${API_BASE_URL}${attachmentUrl}`;
+      : `${API_BASE_URL}${cleanPath}`;
     const isPdf = attachmentUrl.toLowerCase().endsWith(".pdf");
 
     if (isPdf) {
@@ -287,7 +285,11 @@ export default function Tasks() {
       {selectedFile && (
         <p style={{ fontSize: 13, color: "#444" }}>
           Selected file: <strong>{selectedFile.name}</strong>{" "}
-          <button type="button" onClick={clearSelectedFile} disabled={submitting || uploading}>
+          <button
+            type="button"
+            onClick={clearSelectedFile}
+            disabled={submitting || uploading}
+          >
             Remove
           </button>
         </p>
@@ -296,7 +298,14 @@ export default function Tasks() {
       <ul style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {tasks.map((t) => (
           <li key={t._id}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+              }}
+            >
               <span
                 style={{
                   textDecoration: t.completed ? "line-through" : "none",
