@@ -1,7 +1,10 @@
 import axios from "axios";
 
+const rawBaseUrl =
+  import.meta.env.VITE_API_URL || "https://mern-task-backend-1-3ieq.onrender.com";
+
 const api = axios.create({
-  baseURL: "http://localhost:5000",
+  baseURL: rawBaseUrl.replace(/\/+$/, ""),
 });
 
 api.interceptors.request.use((config) => {
